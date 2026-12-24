@@ -1,67 +1,66 @@
 # fedora-kernel-hibernate-sb
 
-Unofficial Fedora Linux 45 (x86_64) kernels, patched to allow hibernation while Secure Boot is on. Not affiliated with or supported by Fedora. **Use at your own risk.**
+Unofficial Fedora 45 (x86_64) kernels that allow hibernation while Secure Boot is on, distributed through [Fedora COPR](https://copr.fedorainfracloud.org/coprs/vjgamz04/fedora-kernel-hibernate-sb/). Not affiliated with or supported by Fedora. **Use at your own risk.**
 
 ## Risks
 
-- **Weaker security.** The patch relaxes kernel lockdown. Someone with root access could tamper with the hibernation image as root (only when the computer is online) and run code inside the kernel on resume.
-- **Trust.** You are running a kernel built from someone else’s repository with full control of your machine. Forking and building it yourself is safer. Although this is a personal project and I just wanted to share it with others, just like any other piece of software, be cautious.
-- **Boot or data problems.** A kernel may fail to boot or resume, and unsaved work can be lost. Back up first and keep a stock Fedora kernel installed.
-- **Limited testing and delayed updates.** Do not assume these builds work on your hardware. Security updates can arrive later than Fedora’s, or not at all if a build fails. This project assumes that your computer has hibernation support, which most modern computers have.
-- **Memory on disk.** The hibernation image contains your memory, including passwords and keys. Use full disk encryption, including your swap, so that attackers can't modify the hibernation image offline. Otherwise, do not use this.
+- **Weaker security.** The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not against this.
+- **Trust.** The packages run with full control of your machine. You can fork this repository and build them yourself.
+- **Signing key.** Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
+- **Boot or data loss.** A kernel may fail to boot or resume. Back up first and keep a stock Fedora kernel installed.
+- **Delayed updates.** Builds can lag behind Fedora’s security updates, or stop if the patch no longer applies.
+- **Memory on disk.** The hibernation image contains passwords and keys. Use full disk encryption.
 
-## What you must do
-
-### 1. Get the kernel
-
-Fork this repository and run **Build hibernate kernel** from the **Actions** tab. You can also download an artifact from this repository while it has not expired (GitHub sign-in required).
-
-### 2. Create and enroll your own key
+## Install
 
 ```bash
-sudo dnf install mokutil openssl sbsigntools
-mkdir -m 700 ~/mok && cd ~/mok
-openssl req -new -x509 -newkey rsa:2048 -keyout key.pem -outform DER -out cert.der -days 3650 -subj "/CN=hibernate-mok/"
-openssl x509 -inform DER -in cert.der -out cert.pem
-sudo mokutil --import cert.der
+sudo dnf copr enable vjgamz04/fedora-kernel-hibernate-sb
+sudo dnf install fedora-kernel-hibernate-sb
+sudo hibernate-kernel-setup
 sudo reboot
 ```
 
-In the blue MOK Manager screen, choose **Enroll MOK** and enter the one-time password you set. **Never share or commit `key.pem`.**
+On first setup, choose a one-time password when asked. At the blue MOK Manager screen after rebooting, select **Enroll MOK** and enter it.
 
-### 3. Install and sign
+## Set up swap and resume
 
-Unzip the artifact into an empty folder and open a terminal there. Set `V` to the version you downloaded.
+The package does not do this. You need a disk-backed swap file or partition, ideally at least as large as your RAM, and the dracut `resume` module. Fedora’s zram swap cannot hold a hibernation image. Follow a guide that matches your disk layout, rebuild the initramfs and reboot.
+
+## Test
 
 ```bash
-V=7.3.10-300.hibernate.fc45.x86_64
-sudo dnf install ./*.rpm
-K=/boot/vmlinuz-$V
-sudo sbsign --key ~/mok/key.pem --cert ~/mok/cert.pem --output $K $K
-sudo sbverify --cert ~/mok/cert.pem $K
-sudo grubby --args="lockdown_hibernate" --update-kernel=$K
+uname -r                # contains "hibernate"
+mokutil --sb-state      # SecureBoot enabled
+cat /sys/power/state    # lists "disk"
 ```
 
-Do not reboot until the signature has verified.
+With nothing unsaved, run `systemctl hibernate`, wait for power-off and turn the machine on again.
 
-### 4. Set up swap and resume
+## Updates
 
-You need a disk-backed swap file or partition, ideally at least as large as your RAM, and the dracut `resume` module. Fedora’s default zram swap cannot hold a hibernation image. Follow a guide that matches your disk layout, then rebuild the initramfs and reboot.
+Run `sudo dnf upgrade` as usual. Before rebooting into a new kernel, check its signature:
 
-### 5. Test
+```bash
+sudo sbverify --cert /etc/hibernate-kernel/cert.pem /boot/vmlinuz-VERSION
+```
 
-Check that `uname -r` contains `hibernate` and `cat /sys/power/state` lists `disk`. With nothing unsaved, run `systemctl hibernate` and power the machine back on.
+If a newer stock kernel becomes the default before a matching build arrives, pick the `.hibernate` kernel in the boot menu.
 
-## Automating updates
+## Uninstall
 
-To build, install and sign new kernels automatically, see [AUTOMATION.md](AUTOMATION.md). Read its risks first.
+Boot a stock Fedora kernel, then:
 
-If you set this up, disable the timer with `sudo systemctl disable --now hibernate-kernel.timer` before removing the kernels.
+```bash
+sudo dnf copr disable vjgamz04/fedora-kernel-hibernate-sb
+sudo dnf remove fedora-kernel-hibernate-sb 'kernel*hibernate*'
+```
 
-## Removing it
+Your key stays in `/etc/hibernate-kernel`.
 
-Boot a stock Fedora kernel, then run `sudo dnf remove 'kernel*hibernate*'`.
+## How it is built
 
-## Source and credits
+A nightly GitHub Actions job (`.github/workflows/copr.yml`) runs `srpm.sh`, which patches Fedora’s kernel source package and submits it to COPR together with the metapackage in `meta/`.
 
-The kernels are built from Fedora’s kernel source package of the same version (available from [Koji](https://koji.fedoraproject.org/koji/packageinfo?packageID=8)) using `build.sh` and `0001-lockdown-hibernate.patch`. The patch comes from [this gist](https://gist.github.com/kelvie/917d456cb572325aae8e3bd94a9c1350) by kelvie, using VinVel’s 7.1.13 update. The Linux kernel and changes to it are licensed under GPL-2.0.
+## Credits and license
+
+The patch comes from [this gist](https://gist.github.com/kelvie/917d456cb572325aae8e3bd94a9c1350) by kelvie, using VinVel’s 7.1.13 update. Kernel sources come from [Fedora Koji](https://koji.fedoraproject.org/koji/packageinfo?packageID=8). Licensed under GPL-2.0-only.
