@@ -23,6 +23,9 @@ grep -q '^ApplyOptionalPatch 0001-lockdown' kernel.spec
 grep -q '^%define buildid .hibernate' kernel.spec
 
 dnf builddep -y --define "_topdir $TOP" kernel.spec
+
+dnf upgrade -y --refresh zstd libzstd
+zstd --version
 rpmbuild -bb --define "_topdir $TOP" --with baseonly --without debuginfo --without efiuki --target=x86_64 kernel.spec
 
 cd $TOP/RPMS/x86_64
