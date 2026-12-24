@@ -1,6 +1,6 @@
-# fedora-kernel-hibernate
+# fedora-kernel-hibernate-sb
 
-Unofficial Fedora 45 (x86_64) kernels, patched to allow hibernation while Secure Boot is on. Not affiliated with or supported by Fedora. **Use at your own risk.**
+Unofficial Fedora Linux 45 (x86_64) kernels, patched to allow hibernation while Secure Boot is on. Not affiliated with or supported by Fedora. **Use at your own risk.**
 
 ## Risks
 
