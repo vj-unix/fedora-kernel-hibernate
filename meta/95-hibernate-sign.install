@@ -1,0 +1,18 @@
+#!/bin/bash
+set -e
+[ "$1" = add ] || exit 0
+case "$2" in *.hibernate.*) ;; *) exit 0 ;; esac
+
+D=/etc/hibernate-kernel
+K=/boot/vmlinuz-$2
+if [ ! -f $D/key.pem ]; then
+  echo "hibernate: no key yet; run 'sudo hibernate-kernel-setup' before rebooting" >&2
+  exit 0
+fi
+if ! sbverify --cert $D/cert.pem "$K" >/dev/null 2>&1; then
+  sbsign --key $D/key.pem --cert $D/cert.pem --output "$K.signed" "$K"
+  sbverify --cert $D/cert.pem "$K.signed"
+  chmod 755 "$K.signed"
+  mv "$K.signed" "$K"
+fi
+grubby --args=lockdown_hibernate --update-kernel="$K"
