@@ -3,7 +3,7 @@
 
 Name:       fedora-kernel-hibernate-sb
 Version:    %(echo %{kver} | cut -d- -f1)
-Release:    %(echo %{kver} | cut -d- -f2 | cut -d. -f1)%{?dist}
+Release:    %(echo %{kver} | cut -d- -f2 | cut -d. -f1).1%{?dist}
 Summary:    Hibernation kernel for Secure Boot, with signing tools
 License:    GPL-2.0-only
 URL:        https://github.com/vj-unix/fedora-kernel-hibernate-sb
@@ -12,6 +12,9 @@ Source1:    hibernate-kernel-setup
 BuildArch:  noarch
 
 Requires:   kernel-uname-r = %{arch_kver}
+Requires:   kernel-modules-uname-r = %{arch_kver}
+Requires:   kernel-modules-extra-uname-r = %{arch_kver}
+Requires:   kernel-devel-uname-r = %{arch_kver}
 Requires:   sbsigntools mokutil openssl grubby
 
 %description
