@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
+
+D=/etc/hibernate-kernel
+install -d -m 700 $D
+if [ ! -f $D/key.pem ]; then
+  (umask 077; openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 \
+    -subj "/CN=hibernate-mok/" -keyout $D/key.pem -out $D/cert.pem)
+  openssl x509 -in $D/cert.pem -outform DER -out $D/cert.der
+  echo "Choose a one-time password, then pick 'Enroll MOK' after rebooting."
+  mokutil --import $D/cert.der
+fi
+
+for K in /boot/vmlinuz-*.hibernate.*; do
+  [ -e "$K" ] || continue
+  /usr/lib/kernel/install.d/95-hibernate-sign.install add "${K#/boot/vmlinuz-}"
+done
+echo "Done. Reboot to use the kernel."
