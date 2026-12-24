@@ -4,11 +4,11 @@ Unofficial Fedora 45 (x86_64) kernels, patched to allow hibernation while Secure
 
 ## Risks
 
-- **Weaker security.** The patch relaxes kernel lockdown. Someone with root access could tamper with the hibernation image and run code inside the kernel on resume.
-- **Trust.** You are running a kernel built from someone else’s repository with full control of your machine. Forking and building it yourself is safer.
+- **Weaker security.** The patch relaxes kernel lockdown. Someone with root access could tamper with the hibernation image as root (only when the computer is online) and run code inside the kernel on resume.
+- **Trust.** You are running a kernel built from someone else’s repository with full control of your machine. Forking and building it yourself is safer. Although this is a personal project and I just wanted to share it with others, just like any other piece of software, by cautious.
 - **Boot or data problems.** A kernel may fail to boot or resume, and unsaved work can be lost. Back up first and keep a stock Fedora kernel installed.
 - **Limited testing and delayed updates.** Do not assume these builds work on your hardware. Security updates can arrive later than Fedora’s, or not at all if a build fails.
-- **Memory on disk.** The hibernation image contains your memory, including passwords and keys. Use full disk encryption.
+- **Memory on disk.** The hibernation image contains your memory, including passwords and keys. Use full disk encryption, including your swap, so that attackers can't modify the hibernation image offline. Otherwise, do not use this.
 
 ## What you must do
 
