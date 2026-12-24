@@ -1,0 +1,39 @@
+name: Submit kernel to COPR
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+      timezone: 'America/Edmonton'
+  workflow_dispatch:
+    inputs:
+      kver:
+        description: Kernel version (leave empty for the latest)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check and submit
+        env:
+          INPUT: ${{ inputs.kver }}
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+          COPR_PROJECT: ${{ vars.COPR_PROJECT }}
+        run: |
+          set -euo pipefail
+          KVER="$INPUT"
+          if [ -z "$KVER" ]; then
+            KVER=$(docker run --rm fedora:45 bash -c 'dnf install -y -q koji >&2 && koji latest-build --quiet f45-updates kernel' | awk '{print $1}' | sed 's/^kernel-//')
+            OWNER=${COPR_PROJECT%/*}
+            NAME=${COPR_PROJECT#*/}
+            FOUND=$(curl -fsS "https://copr.fedorainfracloud.org/api_3/build/list?ownername=$OWNER&projectname=$NAME&limit=50&order=id&order_type=DESC" | jq --arg v "${KVER%.fc*}.hibernate" '[.items[] | select((.source_package.version // "") | startswith($v)) | select(.state != "failed" and .state != "canceled")] | length')
+            if [ "$FOUND" -gt 0 ]; then echo "$KVER already submitted"; exit 0; fi
+          fi
+          [[ "$KVER" == *.fc45 ]]
+          export KVER
+          docker run --rm -e KVER -e COPR_CONFIG -e COPR_PROJECT -v "$PWD:/work" fedora:45 bash /work/srpm.sh
