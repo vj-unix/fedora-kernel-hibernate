@@ -1,9 +1,8 @@
 name: Build hibernate kernel
 
 on:
-schedule:
-  - cron: '17 3 * * *'
-    timezone: 'America/Edmonton'
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       kver:
@@ -18,14 +17,14 @@ jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
-      kver: ${{ steps.find.outputs.kver }}
-      build: ${{ steps.find.outputs.build }}
+      kver: $${{ steps.find.outputs.kver }}
+      build: $${{ steps.find.outputs.build }}
     steps:
       - name: Find the kernel version
         id: find
         env:
-          INPUT: ${{ inputs.kver }}
-          GH_TOKEN: ${{ github.token }}
+          INPUT: $${{ inputs.kver }}
+          GH_TOKEN: $${{ github.token }}
         run: |
           set -euo pipefail
           KVER="$INPUT"
@@ -59,13 +58,13 @@ jobs:
 
       - name: Build in Fedora
         env:
-          KVER: ${{ needs.check.outputs.kver }}
+          KVER: $${{ needs.check.outputs.kver }}
         run: |
           sudo modprobe algif_hash || true
           docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined -e KVER -v "$PWD:/work" fedora:45 bash /work/build.sh
 
       - uses: actions/upload-artifact@v6
         with:
-          name: kernel-${{ needs.check.outputs.kver }}
+          name: kernel-$${{ needs.check.outputs.kver }}
           path: out/*.rpm
           retention-days: 90
