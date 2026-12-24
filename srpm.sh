@@ -26,4 +26,11 @@ rpmbuild -bs --define "_topdir $TOP" kernel.spec
 
 mkdir -p ~/.config
 (umask 077; printf '%s\n' "$COPR_CONFIG" > ~/.config/copr)
-copr-cli build --nowait --timeout 36000 --chroot fedora-45-x86_64 "$COPR_PROJECT" $TOP/SRPMS/*.src.rpm
+OUT=$(copr-cli build --nowait --timeout 36000 --chroot fedora-45-x86_64 "$COPR_PROJECT" $TOP/SRPMS/*.src.rpm)
+echo "$OUT"
+ID=$(echo "$OUT" | awk '/^Created builds:/ {print $3}')
+
+sed "s/@KVER@/$KVER/" /work/meta/fedora-kernel-hibernate-sb.spec > $TOP/SPECS/meta.spec
+cp /work/meta/95-hibernate-sign.install /work/meta/hibernate-kernel-setup $TOP/SOURCES/
+rpmbuild -bs --define "_topdir $TOP" --define "_srcrpmdir /build/meta" $TOP/SPECS/meta.spec
+copr-cli build --nowait --after-build-id "$ID" --chroot fedora-45-x86_64 "$COPR_PROJECT" /build/meta/*.src.rpm
