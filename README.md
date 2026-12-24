@@ -52,6 +52,12 @@ You need a disk-backed swap file or partition, ideally at least as large as your
 
 Check that `uname -r` contains `hibernate` and `cat /sys/power/state` lists `disk`. With nothing unsaved, run `systemctl hibernate` and power the machine back on.
 
+## Automating updates
+
+To build, install and sign new kernels automatically, see [AUTOMATION.md](AUTOMATION.md). Read its risks first.
+
+If you set this up, disable the timer with `sudo systemctl disable --now hibernate-kernel.timer` before removing the kernels.
+
 ## Removing it
 
 Boot a stock Fedora kernel, then run `sudo dnf remove 'kernel*hibernate*'`.
