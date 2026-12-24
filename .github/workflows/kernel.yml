@@ -1,1 +1,30 @@
+name: Build hibernate kernel
 
+on:
+  workflow_dispatch:
+    inputs:
+      kver:
+        description: Kernel version
+        required: true
+        default: 7.3.10-300.fc45
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+
+      - name: Build in Fedora
+        env:
+          KVER: ${{ inputs.kver }}
+        run: docker run --rm -e KVER -v "$PWD:/work" fedora:45 bash /work/build.sh
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kernel-${{ inputs.kver }}
+          path: out/*.rpm
+          retention-days: 3
