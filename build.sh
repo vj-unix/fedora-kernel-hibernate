@@ -2,6 +2,8 @@
 set -euxo pipefail
 
 dnf install -y fedpkg fedora-packager rpmdevtools koji 'dnf5-command(builddep)'
+dnf install -y libkcapi-hmaccalc
+sha512hmac /etc/os-release
 
 TOP=/build/rpmbuild
 mkdir -p $TOP/{SOURCES,SPECS} /work/out
