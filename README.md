@@ -14,7 +14,7 @@ Unofficial Fedora 45 (x86_64) kernels that allow hibernation while Secure Boot i
 ## Install
 
 ```bash
-sudo dnf copr enable vjgamz04/fedora-kernel-hibernate-sb
+sudo dnf copr enable vj-unix/fedora-kernel-hibernate-sb
 sudo dnf install fedora-kernel-hibernate-sb
 sudo hibernate-kernel-setup
 sudo reboot
