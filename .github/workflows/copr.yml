@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '55 9 * * *'
     - cron: '17 15 * * *'
+    - cron: '58 16 * * *'
   workflow_dispatch:
     inputs:
       kver:
