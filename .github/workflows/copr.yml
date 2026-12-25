@@ -3,7 +3,7 @@ name: Submit kernel to COPR
 on:
   schedule:
     - cron: '55 9 * * *'
-    - cron: '17 13 * * *'
+    - cron: '17 15 * * *'
   workflow_dispatch:
     inputs:
       kver:
