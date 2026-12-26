@@ -51,7 +51,7 @@ If a newer stock kernel becomes the default before a matching build arrives, pic
 Boot a stock Fedora kernel, then:
 
 ```bash
-sudo dnf copr disable vjgamz04/fedora-kernel-hibernate-sb
+sudo dnf copr disable vj-unix/fedora-kernel-hibernate-sb
 sudo dnf remove fedora-kernel-hibernate-sb 'kernel*hibernate*'
 ```
 
